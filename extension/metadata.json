@@ -1,0 +1,9 @@
+{
+  "uuid": "glassdesk@kirunithrayan.github.io",
+  "name": "Glassdesk",
+  "description": "Glass widget cards on your desktop, behind your windows: system metrics, a Spotify player with synced lyrics, and any shell command. Add your own widgets with one folder each.",
+  "shell-version": ["50"],
+  "url": "https://github.com/kirunithrayan/glassdesk",
+  "settings-schema": "org.gnome.shell.extensions.glassdesk",
+  "version-name": "0.1"
+}

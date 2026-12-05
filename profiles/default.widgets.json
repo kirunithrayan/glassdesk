@@ -1,0 +1,4 @@
+[
+  {"id": "metrics-1", "widget": "metrics", "enabled": true, "corner": "top-left", "offsetX": 24, "offsetY": 64, "options": {}},
+  {"id": "spotify-1", "widget": "spotify", "enabled": true, "corner": "top-right", "offsetX": 24, "offsetY": 64, "options": {}}
+]

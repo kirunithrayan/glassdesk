@@ -1,0 +1,17 @@
+{
+  "id": "metrics",
+  "name": "Metrics",
+  "description": "Battery, CPU, memory, disk and Wi-Fi at a glance. Rows for hardware you do not have are hidden.",
+  "defaultCorner": "top-left",
+  "width": 220,
+  "options": [
+    { "key": "interval", "type": "int", "default": 2, "min": 1, "max": 60, "label": "Update every (seconds)" },
+    { "key": "show-battery", "type": "bool", "default": true, "label": "Battery" },
+    { "key": "show-cpu", "type": "bool", "default": true, "label": "CPU" },
+    { "key": "show-memory", "type": "bool", "default": true, "label": "Memory" },
+    { "key": "show-disk", "type": "bool", "default": true, "label": "Disk" },
+    { "key": "show-network", "type": "bool", "default": true, "label": "Wi-Fi" },
+    { "key": "interface", "type": "string", "default": "auto", "label": "Network interface (auto = first wireless)" },
+    { "key": "disk-path", "type": "string", "default": "/", "label": "Disk to show (any path on it)" }
+  ]
+}

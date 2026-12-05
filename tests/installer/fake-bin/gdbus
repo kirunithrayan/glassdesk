@@ -1,0 +1,10 @@
+#!/bin/bash
+# Fake gdbus: records calls; InstallRemoteExtension answers $FAKE_INSTALL_RESULT (default successful)
+# and, on success, creates the extension folder like GNOME would.
+echo "gdbus $*" >> "${FAKE_GSETTINGS_DB:?}.log"
+uuid=${!#}
+if [[ "$*" == *InstallRemoteExtension* ]]; then
+    result=${FAKE_INSTALL_RESULT:-successful}
+    [ "$result" = successful ] && mkdir -p "$HOME/.local/share/gnome-shell/extensions/$uuid/schemas"
+    echo "('$result',)"
+fi

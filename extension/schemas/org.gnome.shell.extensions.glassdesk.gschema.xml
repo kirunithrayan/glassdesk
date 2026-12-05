@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.glassdesk" path="/org/gnome/shell/extensions/glassdesk/">
+    <key name="widgets" type="s">
+      <default>'[]'</default>
+      <summary>Widget instances</summary>
+      <description>JSON array of widget instances: id, widget, enabled, corner, offsetX, offsetY, options.</description>
+    </key>
+    <key name="show-widgets" type="b">
+      <default>true</default>
+      <summary>Show widgets</summary>
+      <description>When false, every widget card is removed from the desktop.</description>
+    </key>
+    <key name="follow-wallpaper" type="b">
+      <default>true</default>
+      <summary>Overview background follows the wallpaper</summary>
+      <description>Rebuild the blurred overview background whenever the wallpaper changes.</description>
+    </key>
+  </schema>
+</schemalist>

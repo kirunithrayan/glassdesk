@@ -1,0 +1,3 @@
+#!/bin/bash
+# Fake gnome-shell: only --version.
+[ "${1:-}" = --version ] && echo "GNOME Shell ${FAKE_SHELL_VERSION:-50.1}"

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Fake git: records calls; clone creates the target folder with an install script that makes the theme.
+echo "git $*" >> "${FAKE_GSETTINGS_DB:?}.log"
+if [ "$1" = clone ]; then
+    dest=${!#}
+    mkdir -p "$dest"
+fi
+exit 0

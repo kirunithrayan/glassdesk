@@ -1,0 +1,12 @@
+{
+  "id": "spotify",
+  "name": "Spotify",
+  "description": "What Spotify is playing, with controls and seek. Click empty space on the card for time-synced lyrics.",
+  "defaultCorner": "top-right",
+  "width": 220,
+  "options": [
+    { "key": "player", "type": "string", "default": "spotify", "label": "Player (MPRIS name)" },
+    { "key": "lyrics", "type": "bool", "default": true, "label": "Lyrics when expanded" },
+    { "key": "expanded-width", "type": "int", "default": 330, "min": 260, "max": 600, "label": "Expanded width (px)" }
+  ]
+}

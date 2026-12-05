@@ -1,0 +1,10 @@
+{
+  "id": "hello",
+  "name": "Hello",
+  "description": "A starting point for your own widget: shows one line of text.",
+  "defaultCorner": "bottom-right",
+  "width": 220,
+  "options": [
+    { "key": "text", "type": "string", "default": "Hello from Glassdesk", "label": "Text" }
+  ]
+}

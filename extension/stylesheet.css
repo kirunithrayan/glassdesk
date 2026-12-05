@@ -1,0 +1,166 @@
+/* Glassdesk: frosted monochrome glass cards. Widget-specific rules live next to each widget's prefix. */
+
+.gd-card {
+  width: 220px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: rgba(16, 16, 18, 0.45);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.13);
+  background-gradient-end: rgba(255, 255, 255, 0.02);
+  spacing: 10px;
+}
+
+/* Small dimmed bold heading, e.g. "CPU" or a command's label */
+.gd-label {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 8.5pt;
+  font-weight: bold;
+  letter-spacing: 0.5px;
+}
+
+.gd-error {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 9pt;
+  font-style: italic;
+}
+
+/* Command widget */
+.gd-command-output {
+  color: rgba(255, 255, 255, 0.92);
+  font-family: monospace;
+  font-size: 9.5pt;
+}
+
+.gd-command-output.gd-dim { color: rgba(255, 255, 255, 0.5); font-style: italic; }
+
+/* Metrics widget: label + right-aligned value + thin bar, like the Conky rows */
+.gd-metric { spacing: 4px; }
+.gd-metric-line { spacing: 6px; }
+.gd-metric-value { color: rgba(255, 255, 255, 0.95); font-size: 9.5pt; }
+.gd-metric-extra { color: rgba(255, 255, 255, 0.5); font-size: 9pt; }
+.gd-bar { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.16); }
+.gd-bar-fill { height: 4px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.85); }
+
+/* Spotify widget (player card with lyrics) */
+.gd-sp-top { spacing: 12px; }
+
+.gd-sp-cover {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.08);
+  background-size: cover;
+}
+
+.gd-sp-cover-note {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 20px;
+}
+
+.gd-sp-info { spacing: 1px; }
+
+.gd-sp-title {
+  color: rgba(255, 255, 255, 0.96);
+  font-size: 12.5pt;
+  font-weight: bold;
+}
+
+.gd-sp-artist {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10pt;
+}
+
+/* Progress bar: the track is a taller invisible hit area, the line is drawn inside */
+.gd-sp-track { height: 14px; }
+
+.gd-sp-track-line {
+  height: 3px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.gd-sp-track-fill {
+  height: 3px;
+  border-radius: 2px;
+  background-color: rgba(255, 255, 255, 0.95);
+}
+
+.gd-sp-track-fill.paused { background-color: rgba(255, 255, 255, 0.55); }
+
+.gd-sp-bottom { spacing: 0; }
+
+.gd-sp-time {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 8.5pt;
+}
+
+.gd-sp-controls { spacing: 14px; }
+
+.gd-sp-btn {
+  color: rgba(255, 255, 255, 0.9);
+  padding: 4px;
+  border-radius: 99px;
+}
+
+.gd-sp-btn:hover { background-color: rgba(255, 255, 255, 0.12); }
+.gd-sp-btn:active { background-color: rgba(255, 255, 255, 0.22); }
+.gd-sp-btn:insensitive { color: rgba(255, 255, 255, 0.3); }
+
+.gd-sp-btn StIcon { icon-size: 16px; }
+
+.gd-sp-play {
+  color: #0d0e11;
+  background-color: rgba(255, 255, 255, 0.95);
+  padding: 7px;
+  border-radius: 99px;
+}
+
+.gd-sp-play:hover { background-color: #ffffff; }
+.gd-sp-play:active { background-color: rgba(255, 255, 255, 0.75); }
+
+.gd-sp-play StIcon { icon-size: 16px; }
+
+/* Expanded card with lyrics (click empty space on the card to toggle) */
+.gd-sp-lyrics {
+  spacing: 6px;
+  padding: 6px 2px 2px 2px;
+}
+
+.gd-sp-lyric-rows { spacing: 7px; }
+
+.gd-sp-lyric {
+  color: rgba(255, 255, 255, 0.34);
+  font-size: 11pt;
+  font-weight: bold;
+  padding-left: 11px;
+  border-left: 3px solid transparent;
+}
+
+.gd-sp-lyric-past { color: rgba(255, 255, 255, 0.18); }
+
+/* The line being sung: bright, larger, with a white bar on the left */
+.gd-sp-lyric-current {
+  color: #ffffff;
+  font-size: 14pt;
+  border-left: 3px solid #ffffff;
+}
+
+.gd-sp-lyric-note {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 10pt;
+  font-weight: normal;
+  font-style: italic;
+  border-left-width: 0;
+  padding-left: 0;
+}
+
+/* "Paused" / "next line in 0:08" under the lyrics */
+.gd-sp-lyric-hint {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 8.5pt;
+  font-weight: bold;
+  padding-top: 4px;
+  padding-left: 14px;
+}

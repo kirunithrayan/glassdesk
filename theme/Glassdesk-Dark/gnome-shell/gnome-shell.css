@@ -1,0 +1,30 @@
+/* Glassdesk-Dark: Ubuntu's own dark shell theme with a black-and-white glass finish.
+ * Built on Yaru-dark, imported from the system, so Ubuntu updates keep it current.
+ * Kept deliberately small: heavier shell themes measurably slow down closing the overview. */
+@import url("file:///usr/share/gnome-shell/theme/Yaru-dark/gnome-shell.css");
+
+/* Transparent top bar over the wallpaper, with a soft shadow to keep text readable.
+ * !important because Yaru-dark sets the bar's colour with !important (GNOME 50). */
+#panel, #panel.solid, #panel:overview {
+  background-color: transparent !important;
+  box-shadow: none;
+}
+#panel .panel-corner { -panel-corner-background-color: transparent; }
+#panel StLabel, #panel StIcon {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  icon-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+/* Overview / app grid: the wallpaper, blurred once by Glassdesk (looks like live blur, costs nothing
+ * to draw). The image is rebuilt when the wallpaper changes; until then the dark colour shows. */
+#overviewGroup {
+  background-color: #020203;
+  background-image: url("overview-blur.jpg");
+  background-size: cover;
+}
+
+/* Near-black menus and quick settings */
+.popup-menu-content, .quick-settings, .candidate-popup-content {
+  background-color: #0d0e11;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}

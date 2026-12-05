@@ -1,0 +1,22 @@
+#!/bin/bash
+# Fake gsettings for installer tests: values live in $FAKE_GSETTINGS_DB, one "schema key value" per line.
+# Supports: [--schemadir D] get|set|reset SCHEMA KEY [VALUE]. Unknown keys read as ''.
+set -u
+db=${FAKE_GSETTINGS_DB:?FAKE_GSETTINGS_DB not set}
+touch "$db"
+if [ "${1:-}" = --schemadir ]; then
+    echo "$2" >> "$db.schemadirs"
+    shift 2
+fi
+cmd=$1 schema=$2 key=$3
+current=$(awk -v s="$schema" -v k="$key" '$1 == s && $2 == k { sub(/^[^ ]+ [^ ]+ /, ""); print; found=1 } END { if (!found) exit 1 }' "$db") || current="''"
+case $cmd in
+    get) echo "$current" ;;
+    set|reset)
+        grep -v -F -x -e "$schema $key $current" "$db" > "$db.tmp" || true
+        mv "$db.tmp" "$db"
+        [ "$cmd" = set ] && echo "$schema $key $4" >> "$db"
+        echo "$cmd $schema $key ${4:-}" >> "$db.log"
+        ;;
+    *) echo "fake gsettings: unsupported $cmd" >&2; exit 2 ;;
+esac

@@ -1,0 +1,3 @@
+#!/bin/bash
+echo "fake sudo must never be reached in tests: $*" >&2
+exit 99

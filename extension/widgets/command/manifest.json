@@ -1,0 +1,13 @@
+{
+  "id": "command",
+  "name": "Command",
+  "description": "Runs a shell command on a timer and shows its output.",
+  "defaultCorner": "bottom-left",
+  "width": 220,
+  "options": [
+    { "key": "command", "type": "string", "default": "uptime -p", "label": "Command" },
+    { "key": "label", "type": "string", "default": "COMMAND", "label": "Heading" },
+    { "key": "interval", "type": "int", "default": 60, "min": 1, "max": 3600, "label": "Run every (seconds)" },
+    { "key": "timeout", "type": "int", "default": 10, "min": 1, "max": 60, "label": "Give up after (seconds)" }
+  ]
+}
