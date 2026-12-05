@@ -6,7 +6,6 @@ comes with a matching shell theme and an installer with profiles, so you can reb
 with one command.
 
 ![Glassdesk on the desktop](docs/screenshot.png)
-<!-- screenshot placeholder: add docs/screenshot.png -->
 
 **Ubuntu 26.04 with GNOME 50 only** for now. Everything installs for your user only, never system-wide,
 so Ubuntu updates keep working as usual.
@@ -63,6 +62,7 @@ follow [docs/writing-a-widget.md](docs/writing-a-widget.md).
 ```bash
 bash tests/run.sh       # unit tests, settings window, installer, and checks inside a real headless GNOME Shell
 bash tools/devkit.sh    # try your changes in a nested GNOME Shell window
+bash tools/readme-screenshot.sh   # remake docs/screenshot.png (demo values, made-up song)
 ```
 
 The in-shell checks run GNOME Shell headless, with a throwaway home folder, so they never touch your
