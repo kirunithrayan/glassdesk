@@ -28,6 +28,7 @@ function fakePpd(initial) {
     };
     const exported = Gio.DBusExportedObject.wrapJSObject(PPD_XML, impl);
     exported.export(Gio.DBus.system, '/org/freedesktop/UPower/PowerProfiles');
+    fake.exported = exported; // held, or GC unexports it mid-check
     Gio.bus_own_name_on_connection(Gio.DBus.system, 'org.freedesktop.UPower.PowerProfiles',
         Gio.BusNameOwnerFlags.NONE, null, null);
     return fake;
@@ -112,9 +113,13 @@ async function poweredChecks(r, PowerModeWatcher, shownCount) {
     await sleep(300);
     w._changed('balanced');
     firmware('performance');
+    const lostShows = shownCount();
     await sleep(600);
     r.check('no set while changes keep coming', ppd.sets.length === 0, JSON.stringify(ppd.sets));
     await waitFor(() => ppd.sets.length > 0, 3000);
+    // That lost event's mode still gets its pop-up when the re-read finds it.
+    r.check('a mode found only by the re-read gets a pop-up', shownCount() === lostShows + 1 &&
+        osdTexts().includes('Performance'), `${shownCount() - lostShows} ${JSON.stringify(osdTexts())}`);
     await sleep(500);
     r.check('several changes give one set with the value re-read', JSON.stringify(ppd.sets) === '["performance"]',
         JSON.stringify(ppd.sets));
@@ -136,6 +141,38 @@ async function poweredChecks(r, PowerModeWatcher, shownCount) {
     r.check('stop() clears the pending timeout', w._timer === 0 && w._watchId === 0 && w._source === 0);
     await sleep(2000);
     r.check('no set after stop()', ppd.sets.length === 1, JSON.stringify(ppd.sets));
+
+    // Starting (or PPD appearing) brings the Power Mode menu in step, without a pop-up.
+    ppd.active = 'balanced';
+    firmware('performance');
+    let sets = ppd.sets.length;
+    let shows = shownCount();
+    const fresh = new PowerModeWatcher(path);
+    fresh.start();
+    await waitFor(() => ppd.sets.length > sets, 4000);
+    await sleep(1500);
+    r.check('start syncs the menu to the firmware once', JSON.stringify(ppd.sets.slice(sets)) === '["performance"]',
+        JSON.stringify(ppd.sets.slice(sets)));
+    r.check('start sync shows no pop-up', shownCount() === shows, `${shownCount() - shows}`);
+    fresh.stop();
+
+    ppd.active = 'balanced';
+    firmware('quiet');
+    sets = ppd.sets.length;
+    shows = shownCount();
+    const quiet = new PowerModeWatcher(path);
+    quiet.start();
+    await waitFor(() => quiet._proxy, 4000);
+    await sleep(2500);
+    r.check('start with quiet sets nothing', ppd.sets.length === sets && shownCount() === shows,
+        JSON.stringify(ppd.sets.slice(sets)));
+    quiet.stop();
+
+    // Warnings are once per kind: an earlier one must not hide a later, different one.
+    const warned = new PowerModeWatcher(path);
+    const logged = [warned._warnOnce('ppd', 'test: first kind'), warned._warnOnce('ppd', 'test: first kind again'),
+        warned._warnOnce('read', 'test: second kind')];
+    r.check('warnings are once per kind', JSON.stringify(logged) === '[true,false,true]', JSON.stringify(logged));
 
     // A read that fails inside the watch callback removes the source (else PRI/ERR stays raised and spins).
     const broken = new PowerModeWatcher(path);

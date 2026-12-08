@@ -24,7 +24,7 @@ export class PowerModeWatcher {
         this._cancellable = null;
         this._watchId = 0;
         this._timer = 0;
-        this._warned = false;
+        this._warned = new Set();
     }
 
     start() {
@@ -38,7 +38,7 @@ export class PowerModeWatcher {
                 this._stream?.close(null);
             } catch {}
             this._stream = null;
-            this._warnOnce(`no performance mode to watch (${e.message})`);
+            this._warnOnce('missing', `no performance mode to watch (${e.message})`);
             return;
         }
         this._source = GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, this._stream.get_fd(),
@@ -55,11 +55,14 @@ export class PowerModeWatcher {
             PPD_NAME, PPD_PATH, PPD_NAME, cancellable, (o, res) => {
                 try {
                     const proxy = Gio.DBusProxy.new_for_bus_finish(res);
-                    if (!cancellable.is_cancelled())
-                        this._proxy = proxy;
+                    if (cancellable.is_cancelled())
+                        return;
+                    this._proxy = proxy;
+                    // A press while PPD was away (lock screen, PPD starting late) left the menu behind.
+                    this._armSync();
                 } catch (e) {
                     if (!e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
-                        this._warnOnce(`power-profiles-daemon unavailable (${e.message})`);
+                        this._warnOnce('ppd', `power-profiles-daemon unavailable (${e.message})`);
                 }
             });
     }
@@ -94,7 +97,7 @@ export class PowerModeWatcher {
         try {
             value = this._read();
         } catch (e) {
-            this._warnOnce(`could not read ${this._path}, no longer watching it (${e.message})`);
+            this._warnOnce('stopped', `could not read ${this._path}, no longer watching it (${e.message})`);
             this._source = 0;
             return GLib.SOURCE_REMOVE;
         }
@@ -113,7 +116,16 @@ export class PowerModeWatcher {
         if (!value || value === this._value)
             return;
         this._value = value;
+        this._show(value);
+        this._armSync();
+    }
+
+    _show(value) {
         Main.osdWindowManager.showAll(new Gio.ThemedIcon({name: modeIcon(value)}), modeLabel(value), null, null);
+    }
+
+    // Tells PPD once the firmware has been quiet for SYNC_DELAY_MS, using the mode read at that moment.
+    _armSync() {
         if (this._timer)
             GLib.source_remove(this._timer);
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, SYNC_DELAY_MS, () => {
@@ -123,10 +135,13 @@ export class PowerModeWatcher {
                 if (this._stream)
                     fresh = this._read(); // the firmware's mode now, not the one that started the wait
             } catch (e) {
-                this._warnOnce(`could not read ${this._path} (${e.message})`);
+                this._warnOnce('read', `could not read ${this._path} (${e.message})`);
             }
-            if (fresh)
-                this._value = fresh; // so a late event with this value is deduped
+            if (fresh && fresh !== this._value) {
+                // Its event will be deduped, so this is the only chance to show it.
+                this._value = fresh;
+                this._show(fresh);
+            }
             this._sync(fresh);
             return GLib.SOURCE_REMOVE;
         });
@@ -143,15 +158,17 @@ export class PowerModeWatcher {
                 try {
                     p.call_finish(res);
                 } catch (e) {
-                    this._warnOnce(`could not set the power profile (${e.message})`);
+                    this._warnOnce('set', `could not set the power profile (${e.message})`);
                 }
             });
     }
 
-    _warnOnce(message) {
-        if (this._warned)
-            return;
-        this._warned = true;
+    // Logs once per kind of problem; returns whether it logged.
+    _warnOnce(kind, message) {
+        if (this._warned.has(kind))
+            return false;
+        this._warned.add(kind);
         console.warn(`glassdesk: ${message}`);
+        return true;
     }
 }
