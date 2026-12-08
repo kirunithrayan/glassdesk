@@ -34,19 +34,15 @@ export class PowerModeWatcher {
             this._stream = Gio.File.new_for_path(this._path).read(null);
             this._value = this._read(); // reading once arms the sysfs notification
         } catch (e) {
+            try {
+                this._stream?.close(null);
+            } catch {}
             this._stream = null;
             this._warnOnce(`no performance mode to watch (${e.message})`);
             return;
         }
         this._source = GLibUnix.fd_add_full(GLib.PRIORITY_DEFAULT, this._stream.get_fd(),
-            GLib.IOCondition.PRI | GLib.IOCondition.ERR, () => {
-                try {
-                    this._changed(this._read());
-                } catch (e) {
-                    this._warnOnce(`could not read ${this._path} (${e.message})`);
-                }
-                return GLib.SOURCE_CONTINUE;
-            });
+            GLib.IOCondition.PRI | GLib.IOCondition.ERR, () => this._onReady());
         // PPD can start late or restart: follow its name and only sync while it is there.
         this._watchId = Gio.bus_watch_name(Gio.BusType.SYSTEM, PPD_NAME, Gio.BusNameWatcherFlags.NONE,
             () => this._connectPpd(), () => this._dropPpd());
@@ -92,6 +88,20 @@ export class PowerModeWatcher {
         this._value = null;
     }
 
+    // The fd watch callback. A failed read stops watching: PRI/ERR would stay raised and spin the main loop.
+    _onReady() {
+        let value;
+        try {
+            value = this._read();
+        } catch (e) {
+            this._warnOnce(`could not read ${this._path}, no longer watching it (${e.message})`);
+            this._source = 0;
+            return GLib.SOURCE_REMOVE;
+        }
+        this._changed(value);
+        return GLib.SOURCE_CONTINUE;
+    }
+
     _read() {
         this._stream.seek(0, GLib.SeekType.SET, null);
         return new TextDecoder().decode(this._stream.read_bytes(64, null).toArray()).trim();
@@ -115,6 +125,8 @@ export class PowerModeWatcher {
             } catch (e) {
                 this._warnOnce(`could not read ${this._path} (${e.message})`);
             }
+            if (fresh)
+                this._value = fresh; // so a late event with this value is deduped
             this._sync(fresh);
             return GLib.SOURCE_REMOVE;
         });
