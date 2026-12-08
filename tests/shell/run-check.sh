@@ -8,13 +8,25 @@ cd "$(dirname "$0")/../.."
 check=$(realpath "$1")
 uuid=glassdesk@kirunithrayan.github.io
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/glassdesk-check.XXXXXX")
-trap 'rm -rf "$tmp"' EXIT
+sysbus_pid=
+trap '[ -n "$sysbus_pid" ] && kill "$sysbus_pid" 2>/dev/null; rm -rf "$tmp"' EXIT
 
 export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data" XDG_CACHE_HOME="$tmp/cache" XDG_STATE_HOME="$tmp/state"
 # A private runtime dir, so the test shell can't reach the real session's keyring, Wayland or audio sockets.
 export XDG_RUNTIME_DIR="$tmp/runtime"
 mkdir -m 0700 "$XDG_RUNTIME_DIR"
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
+# Nor the real system bus (an empty private one instead): a check must never change the machine's
+# power profile through power-profiles-daemon.
+cat >"$tmp/system-bus.conf" <<EOF
+<busconfig>
+  <listen>unix:path=$tmp/system-bus</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default"><allow send_destination="*" eavesdrop="true"/><allow eavesdrop="true"/><allow own="*"/></policy>
+</busconfig>
+EOF
+sysbus_pid=$(dbus-daemon --config-file="$tmp/system-bus.conf" --fork --print-pid)
+export DBUS_SYSTEM_BUS_ADDRESS="unix:path=$tmp/system-bus"
 export GD_REPO="$PWD"
 export GD_TEST_OUT="$tmp/result.json" GD_TEST_SHOTS="${GD_TEST_SHOTS:-$tmp}"
 ext="$XDG_DATA_HOME/gnome-shell/extensions/$uuid"

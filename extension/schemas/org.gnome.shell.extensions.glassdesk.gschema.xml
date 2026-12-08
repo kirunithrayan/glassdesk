@@ -16,5 +16,10 @@
       <summary>Overview background follows the wallpaper</summary>
       <description>Rebuild the blurred overview background whenever the wallpaper changes.</description>
     </key>
+    <key name="power-mode-popup" type="b">
+      <default>true</default>
+      <summary>Show a pop-up when the performance mode changes</summary>
+      <description>Show GNOME's pop-up with the mode name when the firmware performance mode changes, and keep the Power Mode menu in step.</description>
+    </key>
   </schema>
 </schemalist>

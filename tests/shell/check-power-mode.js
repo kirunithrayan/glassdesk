@@ -1,0 +1,128 @@
+// In-shell check for the performance-mode pop-up: a simulated change shows GNOME's OSD, once.
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {extension, runChecks, sleep, texts, waitFor} from './harness.js';
+
+export const METRICS = {};
+
+const osdVisible = () => Main.osdWindowManager._osdWindows.some(w => w.visible);
+const osdTexts = () => Main.osdWindowManager._osdWindows.filter(w => w.visible).flatMap(w => texts(w));
+
+// A stand-in power-profiles-daemon on the test's private system bus that records every ActiveProfile set.
+const PPD_XML = `<node><interface name="org.freedesktop.UPower.PowerProfiles">
+  <property name="ActiveProfile" type="s" access="readwrite"/>
+</interface></node>`;
+
+function fakePpd(initial) {
+    const fake = {sets: [], active: initial};
+    const impl = {
+        get ActiveProfile() {
+            return fake.active;
+        },
+        set ActiveProfile(v) {
+            fake.active = v;
+            fake.sets.push(v);
+            exported.emit_property_changed('ActiveProfile', new GLib.Variant('s', v));
+        },
+    };
+    const exported = Gio.DBusExportedObject.wrapJSObject(PPD_XML, impl);
+    exported.export(Gio.DBus.system, '/org/freedesktop/UPower/PowerProfiles');
+    Gio.bus_own_name_on_connection(Gio.DBus.system, 'org.freedesktop.UPower.PowerProfiles',
+        Gio.BusNameOwnerFlags.NONE, null, null);
+    return fake;
+}
+
+export async function run() {
+    await runChecks(async r => {
+        const ext = await extension();
+        r.check('extension is active', !!ext);
+        if (!ext)
+            return;
+        const {PowerModeWatcher} = await import(`file://${ext.path}/lib/power-mode.js`);
+
+        const missing = new PowerModeWatcher(`${GLib.get_home_dir()}/no-such-platform_profile`);
+        let ok = true;
+        try {
+            missing.start();
+            missing.stop();
+        } catch (e) {
+            ok = false;
+            r.extra.missingError = e.message;
+        }
+        r.check('no platform_profile is harmless', ok);
+
+        let shows = 0;
+        const realShowAll = Main.osdWindowManager.showAll;
+        Main.osdWindowManager.showAll = function (...args) {
+            shows++;
+            return realShowAll.apply(this, args);
+        };
+
+        const path = `${GLib.get_home_dir()}/platform_profile`;
+        // Written in place like sysfs (file_set_contents would swap in a new file under the open stream).
+        const firmware = v => {
+            const io = Gio.File.new_for_path(path).open_readwrite(null);
+            io.seek(0, GLib.SeekType.SET, null);
+            io.truncate(0, null);
+            io.get_output_stream().write_all(new TextEncoder().encode(`${v}\n`), null);
+            io.close(null);
+        };
+        GLib.file_set_contents(path, 'balanced\n');
+        const w = new PowerModeWatcher(path);
+        w.start();
+        await sleep(500);
+        r.check('no pop-up for the value read at start', !osdVisible());
+
+        firmware('performance');
+        w._changed('performance');
+        const shown = await waitFor(() => osdTexts().includes('Performance'), 2000);
+        r.check('a change shows the Performance pop-up', !!shown, JSON.stringify(osdTexts()));
+
+        await sleep(2000);
+        r.check('the pop-up hides again', !osdVisible());
+        w._changed('performance');
+        await sleep(500);
+        r.check('the same value again shows no pop-up', !osdVisible());
+        r.check('the same value twice gives one pop-up', shows === 1, `${shows}`);
+
+        // No power-profiles-daemon on the test's system bus: the sync is skipped, the pop-up still shows.
+        firmware('balanced');
+        w._changed('balanced');
+        const again = await waitFor(() => osdTexts().includes('Balanced'), 2000);
+        r.check('pop-up still shows without PPD', !!again, JSON.stringify(osdTexts()));
+        await sleep(2000); // let the skipped sync run
+
+        // PPD appears late: the watcher follows its name and syncs from then on.
+        const ppd = fakePpd('balanced');
+        r.check('watcher connects when PPD appears', !!await waitFor(() => w._proxy, 5000));
+
+        // Fast presses: one set, after the firmware is quiet, with the value re-read at that moment.
+        // The last press's event is lost (coalesced): only the re-read sees `performance`.
+        w._changed('low-power');
+        await sleep(300);
+        w._changed('balanced');
+        firmware('performance');
+        await sleep(600);
+        r.check('no set while changes keep coming', ppd.sets.length === 0, JSON.stringify(ppd.sets));
+        await waitFor(() => ppd.sets.length > 0, 3000);
+        await sleep(500);
+        r.check('several changes give one set with the value re-read', JSON.stringify(ppd.sets) === '["performance"]',
+            JSON.stringify(ppd.sets));
+
+        // quiet has no PPD slot: never written (PPD would turn it into low-power).
+        firmware('quiet');
+        w._changed('quiet');
+        await sleep(2000);
+        r.check('quiet gives no set', ppd.sets.length === 1, JSON.stringify(ppd.sets));
+
+        // stop() drops a pending set.
+        firmware('balanced');
+        w._changed('balanced');
+        w.stop();
+        r.check('stop() clears the pending timeout', w._timer === 0 && w._watchId === 0 && w._source === 0);
+        await sleep(2000);
+        r.check('no set after stop()', ppd.sets.length === 1, JSON.stringify(ppd.sets));
+        Main.osdWindowManager.showAll = realShowAll;
+    });
+}
