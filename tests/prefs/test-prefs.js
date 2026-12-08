@@ -52,6 +52,11 @@ const tests = {
         find(page, Adw.SwitchRow, 'Show widgets').active = false;
         assertEqual(settings.get_boolean('show-widgets'), false);
     },
+    'power mode pop-up switch writes the key': async () => {
+        const {settings, page} = fresh();
+        find(page, Adw.SwitchRow, 'Performance mode pop-up').active = false;
+        assertEqual(settings.get_boolean('power-mode-popup'), false);
+    },
     'add widget creates numbered instances with defaults': async () => {
         const {settings, page} = fresh();
         page.activate_action('glassdesk.add', new GLib.Variant('s', 'command'));

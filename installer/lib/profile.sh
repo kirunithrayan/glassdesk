@@ -13,6 +13,7 @@ PROFILE_KEYS=(
     icons.name icons.git icons.ref icons.install
     cursor.name cursor.git cursor.ref cursor.install
     widgets.file
+    popup.power-mode
 )
 
 declare -gA PROFILE=()

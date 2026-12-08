@@ -29,6 +29,11 @@ export function buildPrefsPage(settings, manifests, env = {}) {
     const show = new Adw.SwitchRow({title: 'Show widgets', subtitle: 'Turn every card on or off'});
     settings.bind('show-widgets', show, 'active', Gio.SettingsBindFlags.DEFAULT);
     top.add(show);
+    const popup = new Adw.SwitchRow({
+        title: 'Performance mode pop-up', subtitle: 'Show the new mode when the performance mode changes',
+    });
+    settings.bind('power-mode-popup', popup, 'active', Gio.SettingsBindFlags.DEFAULT);
+    top.add(popup);
 
     const menu = new Gio.Menu();
     for (const m of [...manifests.values()].sort((a, b) => a.name.localeCompare(b.name)))

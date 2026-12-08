@@ -17,6 +17,8 @@ so Ubuntu updates keep working as usual.
 - **Spotify card**: cover, controls, seek bar. Click empty space on the card to open time-synced lyrics
   (from [LRCLIB](https://lrclib.net)). It works with any MPRIS player, not just Spotify.
 - **Command card**: runs any shell command on a timer and shows its output.
+- **Performance mode pop-up**: a small pop-up at the bottom of the screen showing the new performance
+  mode when it changes (for example with a laptop's performance-mode key). Turn it off in the settings.
 - **Glassdesk-Dark shell theme**: Ubuntu's dark theme with a transparent top bar. The overview shows a
   blurred copy of your wallpaper, made once each time the wallpaper changes, so opening and closing
   the overview stays smooth.

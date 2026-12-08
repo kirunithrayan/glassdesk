@@ -147,4 +147,31 @@ async function poweredChecks(r, PowerModeWatcher, shownCount) {
     r.check('a failed read removes the watch', ret === GLib.SOURCE_REMOVE && broken._source === 0,
         `ret=${ret} source=${broken._source}`);
     broken.stop();
+
+    // The setting switches the extension's own watcher: off stops it (nothing watched, so no pop-up),
+    // on starts it again. A watcher on the test's file stands in for the one the extension made.
+    const ext = await extension();
+    const settings = ext.stateObj.getSettings();
+    const realWatcher = ext.stateObj._powerMode;
+    realWatcher.stop();
+    const live = ext.stateObj._powerMode = new PowerModeWatcher(path);
+    try {
+        settings.set_boolean('power-mode-popup', true);
+        settings.set_boolean('power-mode-popup', false);
+        await sleep(200);
+        r.check('turning the setting off stops the watcher',
+            live._stream === null && live._source === 0 && live._watchId === 0,
+            `stream=${live._stream} source=${live._source}`);
+        settings.set_boolean('power-mode-popup', true);
+        await sleep(200);
+        r.check('turning the setting on starts it again', live._stream !== null && live._source !== 0);
+        firmware('low-power');
+        live._changed('low-power');
+        const back = await waitFor(() => osdTexts().length > 0, 2000);
+        r.check('a pop-up shows again once the setting is on', !!back, JSON.stringify(osdTexts()));
+    } finally {
+        live.stop();
+        ext.stateObj._powerMode = realWatcher;
+        settings.set_boolean('power-mode-popup', true);
+    }
 }

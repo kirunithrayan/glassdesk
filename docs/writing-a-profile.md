@@ -99,6 +99,12 @@ already installed.
 |---|---|
 | `widgets.file` | A JSON list of widget cards (same format as the `widgets` setting). Used only if you don't already have your own widget list. |
 
+### Pop-ups
+
+| Key | What it does |
+|---|---|
+| `popup.power-mode` | `true` or `false`: show a small pop-up with the new performance mode when it changes (for example with a laptop's performance-mode key). Default `true`. |
+
 Example `widgets.json`:
 
 ```json

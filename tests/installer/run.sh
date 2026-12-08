@@ -342,6 +342,17 @@ profile_wallpaper_and_dock_keys_are_applied() {
     gs org.gnome.shell disabled-extensions | grep -q "ding@rastersoft.com"
 }
 
+profile_turns_power_mode_popup_off() {
+    fake_os 26.04; seed_session
+    mkdir -p "$HOME/prof"; printf 'popup.power-mode=false\n' > "$HOME/prof/p.conf"
+    local before; before=$(gs org.gnome.shell.extensions.glassdesk power-mode-popup)
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    grep -q "unknown key" "$HOME/install.log" && { grep "unknown key" "$HOME/install.log"; return 1; }
+    eq "$(gs org.gnome.shell.extensions.glassdesk power-mode-popup)" false
+    bash "$ROOT/installer/uninstall.sh" > /dev/null 2>&1
+    eq "$(gs org.gnome.shell.extensions.glassdesk power-mode-popup)" "$before"
+}
+
 for fn in $(declare -F | awk '{print $3}' | grep -vE '^(t|eq|gs|fake_os|seed_session)$'); do
     t "$fn"
 done
