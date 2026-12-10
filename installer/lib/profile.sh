@@ -8,7 +8,7 @@ PROFILE_KEYS=(
     blur.window-list blur.coverflow blur.screenshot
     dock.position dock.autohide dock.extend dock.icon-size dock.background dock.opacity
     extensions.install extensions.disable autostart.disable
-    xwayland.scaling-factor mutter.experimental-features desktop.button-layout desktop.accent-color desktop.color-scheme desktop.wallpaper desktop.icons
+    xwayland.scaling-factor mutter.experimental-features desktop.button-layout desktop.accent-color desktop.color-scheme desktop.wallpaper desktop.icons desktop.window-buttons
     gtk.name gtk.git gtk.ref gtk.install
     icons.name icons.git icons.ref icons.install
     cursor.name cursor.git cursor.ref cursor.install

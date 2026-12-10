@@ -19,6 +19,9 @@ so Ubuntu updates keep working as usual.
 - **Command card**: runs any shell command on a timer and shows its output.
 - **Performance mode pop-up**: a small pop-up at the bottom of the screen showing the new performance
   mode when it changes (for example with a laptop's performance-mode key). Turn it off in the settings.
+- **Window buttons (optional)**: minimise, maximise and close drawn as soft grey round buttons with
+  thin symbols, in GTK apps, GNOME-drawn title bars and Firefox. Set `desktop.window-buttons=claude`
+  in your profile.
 - **Glassdesk-Dark shell theme**: Ubuntu's dark theme with a transparent top bar. The overview shows a
   blurred copy of your wallpaper, made once each time the wallpaper changes, so opening and closing
   the overview stays smooth.

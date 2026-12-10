@@ -1,0 +1,40 @@
+/* Glassdesk: window buttons styled like the Claude desktop app's:
+   24px soft grey discs with thin, light outline symbols.
+   Installed by Glassdesk (desktop.window-buttons=claude); uninstall removes it. */
+.titlebar-buttonbox { align-items: center !important; margin-inline: 8px 12px !important; }
+.titlebar-buttonbox .titlebar-button {
+  appearance: none !important;
+  padding: 0 !important;
+  margin: 0 6px !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.titlebar-buttonbox .titlebar-button > .toolbarbutton-icon {
+  box-sizing: border-box !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px !important;
+  min-height: 24px !important;
+  padding: 7px !important;
+  border-radius: 50% !important;
+  background-color: rgba(255, 255, 255, 0.10) !important;
+  background-image: none !important;
+  transition: background-color 100ms ease;
+}
+.titlebar-buttonbox .titlebar-button:hover > .toolbarbutton-icon { background-color: rgba(255, 255, 255, 0.17) !important; }
+.titlebar-buttonbox .titlebar-button:active > .toolbarbutton-icon { background-color: rgba(255, 255, 255, 0.25) !important; }
+:root:-moz-window-inactive .titlebar-button > .toolbarbutton-icon { opacity: 0.55 !important; }
+
+/* Thin outline symbols (16x16, 1.4 stroke), light grey like Claude's. */
+.titlebar-min {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8h11' stroke='%23d6d6d6' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+}
+.titlebar-max {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2.5' y='2.5' width='11' height='11' rx='2.2' stroke='%23d6d6d6' stroke-width='1.4' fill='none'/%3E%3C/svg%3E") !important;
+}
+.titlebar-restore {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='2' y='5' width='9' height='9' rx='2' stroke='%23d6d6d6' stroke-width='1.4' fill='none'/%3E%3Cpath d='M5 5V4a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-1' stroke='%23d6d6d6' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+}
+.titlebar-close {
+  list-style-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 3.5l9 9M12.5 3.5l-9 9' stroke='%23d6d6d6' stroke-width='1.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") !important;
+}

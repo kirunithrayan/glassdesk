@@ -1,0 +1,22 @@
+/* Glassdesk: window buttons like the Claude desktop app's: 24px soft grey
+   discs with thin light outline symbols. GTK 3 apps (GTK 4 rules live in ~/.config/gtk-4.0).
+   Symbols are SVGs named .svg.css because snap apps may only read .css files here. */
+button.titlebutton.minimize, button.titlebutton.maximize, button.titlebutton.close{
+  min-width: 24px; min-height: 24px;
+  padding: 0; margin: 0 6px;
+  border: none; border-radius: 9999px; box-shadow: none; outline: none;
+  background-color: rgba(255, 255, 255, 0.10);
+  background-repeat: no-repeat; background-position: center; background-size: 10px 10px;
+  color: transparent;
+}
+button.titlebutton.minimize image, button.titlebutton.maximize image, button.titlebutton.close image{
+  color: transparent; background: none; box-shadow: none; padding: 0; min-width: 0; min-height: 0;
+}
+button.titlebutton.minimize{ background-image: url("file://@GTK3@/glassdesk-minimize.svg.css"); }
+button.titlebutton.maximize{ background-image: url("file://@GTK3@/glassdesk-maximize.svg.css"); }
+window.maximized button.titlebutton.maximize,
+.maximized button.titlebutton.maximize { background-image: url("file://@GTK3@/glassdesk-restore.svg.css"); }
+button.titlebutton.close{ background-image: url("file://@GTK3@/glassdesk-close.svg.css"); }
+button.titlebutton.minimize:hover, button.titlebutton.maximize:hover, button.titlebutton.close:hover{ background-color: rgba(255, 255, 255, 0.17); }
+button.titlebutton.minimize:active, button.titlebutton.maximize:active, button.titlebutton.close:active{ background-color: rgba(255, 255, 255, 0.25); }
+button.titlebutton:backdrop{ opacity: 0.55; }

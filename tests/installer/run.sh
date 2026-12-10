@@ -353,7 +353,105 @@ profile_turns_power_mode_popup_off() {
     eq "$(gs org.gnome.shell.extensions.glassdesk power-mode-popup)" "$before"
 }
 
-for fn in $(declare -F | awk '{print $3}' | grep -vE '^(t|eq|gs|fake_os|seed_session)$'); do
+# A home with your own GTK 3 CSS, GTK 4 linked to a theme (as theme installers do) and a Firefox snap profile.
+seed_window_buttons_home() {
+    mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0" "$HOME/.themes/T/gtk-4.0"
+    printf '/* mine */\n' > "$HOME/.config/gtk-3.0/gtk.css"
+    printf 'theme\n' > "$HOME/.themes/T/gtk-4.0/gtk.css"; printf 'theme-dark\n' > "$HOME/.themes/T/gtk-4.0/gtk-dark.css"
+    ln -s "$HOME/.themes/T/gtk-4.0/gtk.css" "$HOME/.config/gtk-4.0/gtk.css"
+    ln -s "$HOME/.themes/T/gtk-4.0/gtk-dark.css" "$HOME/.config/gtk-4.0/gtk-dark.css"
+    local ff="$HOME/snap/firefox/common/.mozilla/firefox"
+    mkdir -p "$ff/abc.default"
+    printf '[Profile0]\nName=default\nIsRelative=1\nPath=abc.default\nDefault=1\n' > "$ff/profiles.ini"
+    printf 'user_pref("mine", 1);\n' > "$ff/abc.default/user.js"
+    mkdir -p "$HOME/prof"; printf 'desktop.window-buttons=claude\n' > "$HOME/prof/p.conf"
+}
+
+profile_window_buttons_claude_round_trip() {
+    fake_os 26.04; seed_session; seed_window_buttons_home
+    local g3="$HOME/.config/gtk-3.0" g4="$HOME/.config/gtk-4.0" ffp="$HOME/snap/firefox/common/.mozilla/firefox/abc.default"
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    grep -q "unknown key" "$HOME/install.log" && { grep "unknown key" "$HOME/install.log"; return 1; }
+    grep -q '/\* mine \*/' "$g3/gtk.css" || { echo "own GTK 3 CSS lost"; return 1; }
+    eq "$(grep -c "@import url(\"file://$g3/glassdesk-buttons.css\")" "$g3/gtk.css")" 1
+    grep -q "file://$g3/glassdesk-close.svg.css" "$g3/glassdesk-buttons.css" || { echo "symbols not pointed at this home"; return 1; }
+    for n in minimize maximize restore close; do grep -q '<svg' "$g3/glassdesk-$n.svg.css" || { echo "no $n symbol"; return 1; }; done
+    [ ! -L "$g4/gtk.css" ] || { echo "GTK 4 still a link"; return 1; }
+    grep -q "file://$HOME/.themes/T/gtk-4.0/gtk.css" "$g4/gtk.css" || { echo "GTK 4 lost the theme"; return 1; }
+    grep -q "file://$HOME/.themes/T/gtk-4.0/gtk-dark.css" "$g4/gtk-dark.css" || { echo "GTK 4 dark lost the theme"; return 1; }
+    grep -q "glassdesk-buttons-gtk4.css" "$g4/gtk.css"; grep -q "file://$g3/glassdesk-close.svg.css" "$g4/glassdesk-buttons-gtk4.css"
+    grep -q '.titlebar-close' "$ffp/chrome/userChrome.css" || { echo "no Firefox userChrome.css"; return 1; }
+    grep -q 'user_pref("mine", 1);' "$ffp/user.js" && grep -q 'toolkit.legacyUserProfileCustomizations.stylesheets", true' "$ffp/user.js" || { echo "user.js wrong"; return 1; }
+    bash "$ROOT/installer/uninstall.sh" > /dev/null 2>&1
+    eq "$(cat "$g3/gtk.css")" "/* mine */"
+    [ ! -e "$g3/glassdesk-buttons.css" ] && [ ! -e "$g3/glassdesk-close.svg.css" ] && [ ! -e "$g4/glassdesk-buttons-gtk4.css" ] || { echo "button files left behind"; return 1; }
+    eq "$(readlink "$g4/gtk.css")" "$HOME/.themes/T/gtk-4.0/gtk.css"
+    eq "$(readlink "$g4/gtk-dark.css")" "$HOME/.themes/T/gtk-4.0/gtk-dark.css"
+    [ ! -e "$ffp/chrome/userChrome.css" ] || { echo "Firefox userChrome.css left behind"; return 1; }
+    eq "$(cat "$ffp/user.js")" 'user_pref("mine", 1);'
+}
+
+window_buttons_keep_the_users_firefox_and_gtk3_files() {
+    fake_os 26.04; seed_session; seed_window_buttons_home
+    local g3="$HOME/.config/gtk-3.0" ffp="$HOME/snap/firefox/common/.mozilla/firefox/abc.default"
+    mkdir -p "$ffp/chrome" "$HOME/dotfiles"
+    printf '#tabbrowser-tabs { color: red; }\n' > "$ffp/chrome/userChrome.css"
+    printf '/* from dotfiles */\n' > "$HOME/dotfiles/gtk.css"
+    rm "$g3/gtk.css"; ln -s "$HOME/dotfiles/gtk.css" "$g3/gtk.css"
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > /dev/null 2>&1
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    grep -q 'tabbrowser-tabs' "$ffp/chrome/userChrome.css" || { echo "reinstall dropped the user's userChrome.css rules"; return 1; }
+    eq "$(grep -c 'Glassdesk: window buttons' "$ffp/chrome/userChrome.css")" 1
+    grep -q "@import url(\"file://$HOME/dotfiles/gtk.css\")" "$g3/gtk.css" || { echo "symlinked gtk.css not imported from its target"; return 1; }
+    eq "$(cat "$HOME/dotfiles/gtk.css")" "/* from dotfiles */"
+    printf 'mine\n' > "$ffp/chrome/userContent.css"
+    bash "$ROOT/installer/uninstall.sh" > /dev/null 2>&1
+    eq "$(cat "$ffp/chrome/userChrome.css")" '#tabbrowser-tabs { color: red; }'
+    [ -f "$ffp/chrome/userContent.css" ] || { echo "uninstall deleted the user's own chrome file"; return 1; }
+    eq "$(readlink "$g3/gtk.css")" "$HOME/dotfiles/gtk.css"
+}
+
+window_buttons_reinstall_does_not_stack() {
+    fake_os 26.04; seed_session; seed_window_buttons_home
+    local g3="$HOME/.config/gtk-3.0" g4="$HOME/.config/gtk-4.0" ffp="$HOME/snap/firefox/common/.mozilla/firefox/abc.default"
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > /dev/null 2>&1
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    eq "$(grep -c glassdesk-buttons.css "$g3/gtk.css")" 1
+    eq "$(grep -c '@import' "$g4/gtk.css")" 2
+    grep -q "file://$HOME/.themes/T/gtk-4.0/gtk.css" "$g4/gtk.css" || { echo "GTK 4 lost the theme on reinstall"; return 1; }
+    eq "$(grep -c legacyUserProfileCustomizations "$ffp/user.js")" 1
+    bash "$ROOT/installer/uninstall.sh" > /dev/null 2>&1
+    eq "$(cat "$g3/gtk.css")" "/* mine */"
+    eq "$(readlink "$g4/gtk.css")" "$HOME/.themes/T/gtk-4.0/gtk.css"
+}
+
+window_buttons_work_without_gtk_config_or_firefox() {
+    fake_os 26.04; seed_session
+    mkdir -p "$HOME/prof"; printf 'desktop.window-buttons=claude\n' > "$HOME/prof/p.conf"
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    grep -q glassdesk-buttons.css "$HOME/.config/gtk-3.0/gtk.css"
+    eq "$(grep -c '@import' "$HOME/.config/gtk-4.0/gtk.css")" 1
+    [ ! -e "$HOME/snap" ] && [ ! -e "$HOME/.mozilla" ] || { echo "made a Firefox folder"; return 1; }
+    bash "$ROOT/installer/uninstall.sh" > /dev/null 2>&1
+    [ ! -e "$HOME/.config/gtk-3.0/gtk.css" ] && [ ! -e "$HOME/.config/gtk-4.0/gtk.css" ] || { echo "files left behind"; return 1; }
+}
+
+window_buttons_unknown_style_warns_and_changes_nothing() {
+    fake_os 26.04; seed_session
+    mkdir -p "$HOME/prof"; printf 'desktop.window-buttons=round\n' > "$HOME/prof/p.conf"
+    bash "$ROOT/installer/install.sh" --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    grep -q "desktop.window-buttons 'round'" "$HOME/install.log" || { echo "no warning"; return 1; }
+    [ ! -e "$HOME/.config/gtk-3.0" ] && [ ! -e "$HOME/.config/gtk-4.0" ] || { echo "changed GTK config"; return 1; }
+}
+
+window_buttons_dry_run_changes_nothing() {
+    fake_os 26.04; seed_session; seed_window_buttons_home
+    bash "$ROOT/installer/install.sh" --dry-run --profile "$HOME/prof/p.conf" > "$HOME/install.log" 2>&1 || { tail "$HOME/install.log"; return 1; }
+    eq "$(cat "$HOME/.config/gtk-3.0/gtk.css")" "/* mine */"
+    [ -L "$HOME/.config/gtk-4.0/gtk.css" ] && [ ! -e "$HOME/snap/firefox/common/.mozilla/firefox/abc.default/chrome" ] || { echo "dry run changed files"; return 1; }
+}
+
+for fn in $(declare -F | awk '{print $3}' | grep -vE '^(t|eq|gs|fake_os|seed_session|seed_window_buttons_home)$'); do
     t "$fn"
 done
 echo

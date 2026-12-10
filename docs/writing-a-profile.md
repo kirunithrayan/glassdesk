@@ -78,6 +78,7 @@ your profile.
 | `desktop.accent-color` | `blue`, `teal`, `green`, `yellow`, `orange`, `red`, `pink`, `purple`, `slate` | Accent colour |
 | `desktop.button-layout` | e.g. `appmenu:minimize,maximize,close` | Window title bar buttons |
 | `desktop.icons` | `true`/`false` | Icons on the desktop (Desktop Icons extension). Leave `false` to click the cards: the icons' window sits above them |
+| `desktop.window-buttons` | `claude` or `theme` | `claude`: minimise, maximise and close drawn like the Claude desktop app's (soft grey round buttons with thin symbols) in GTK 3 and GTK 4 apps, in apps whose title bar GNOME draws, and in Firefox. `theme` (or leaving it out) keeps your GTK theme's own buttons. Made for dark title bars. Open apps change when restarted; GNOME-drawn title bars after you log out and back in. Uninstall puts these files back as they were before the install, so edits you make to them afterwards are lost |
 | `xwayland.scaling-factor` | number | Scale for older (X11) apps on HiDPI screens |
 | `mutter.experimental-features` | comma-separated names, e.g. `scale-monitor-framebuffer` | Turns these on (others you have stay as they are) |
 
