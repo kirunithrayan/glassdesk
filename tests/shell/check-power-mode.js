@@ -41,6 +41,10 @@ export async function run() {
         if (!ext)
             return;
         const {PowerModeWatcher} = await import(`file://${ext.path}/lib/power-mode.js`);
+        // The extension's own watcher reads the machine's real platform_profile and would sync it to the
+        // stand-in daemon below, so the checks would depend on the laptop's current mode. Pause it.
+        const ownWatcher = ext.stateObj._powerMode;
+        ownWatcher?.stop();
 
         const missing = new PowerModeWatcher(`${GLib.get_home_dir()}/no-such-platform_profile`);
         let ok = true;
@@ -63,6 +67,7 @@ export async function run() {
             await poweredChecks(r, PowerModeWatcher, () => shows);
         } finally {
             Main.osdWindowManager.showAll = realShowAll;
+            ownWatcher?.start();
         }
     });
 }
