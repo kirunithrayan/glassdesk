@@ -79,3 +79,13 @@ export function pickTempSensor(hwmons) {
     }
     return null;
 }
+
+// Share of time the GPU was awake between two samples of its idle-state (RC6) counter:
+// {idleMs, timeMs} each. Returns a whole percent, or null when the samples can't be compared.
+export function gpuBusyPercent(prev, cur) {
+    const wall = cur.timeMs - prev.timeMs;
+    const idle = cur.idleMs - prev.idleMs;
+    if (!(wall > 0) || !(idle >= 0))
+        return null;
+    return Math.round(100 * Math.max(0, Math.min(1, 1 - idle / wall)));
+}

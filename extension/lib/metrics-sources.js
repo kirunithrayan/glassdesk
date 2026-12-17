@@ -35,6 +35,27 @@ export async function readTempC(hwmonPath) {
     return Number.isFinite(milli) ? Math.round(milli / 1000) : null;
 }
 
+// Idle-state (RC6) counter file of the first Intel GPU that has one, or null. Newer kernels keep it
+// per graphics tile (gt/gt0), older ones under power/.
+export async function findGpuIdleCounter(root = '/') {
+    const base = join(root, 'sys/class/drm');
+    const cards = (await listDir(base)).filter(n => /^card\d+$/.test(n)).sort();
+    for (const card of cards) {
+        for (const rel of ['gt/gt0/rc6_residency_ms', 'power/rc6_residency_ms']) {
+            const path = `${base}/${card}/${rel}`;
+            if (Number.isFinite(Number.parseInt(await loadText(path), 10)))
+                return path;
+        }
+    }
+    return null;
+}
+
+// Whole-number counter in a sysfs file, or null.
+export async function readCounter(path) {
+    const n = Number.parseInt(await loadText(path), 10);
+    return Number.isFinite(n) ? n : null;
+}
+
 export async function findWifi(root = '/') {
     const base = join(root, 'sys/class/net');
     const ifaces = await Promise.all((await listDir(base)).map(async name => ({

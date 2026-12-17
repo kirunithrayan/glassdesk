@@ -12,8 +12,9 @@ so Ubuntu updates keep working as usual.
 
 ## What you get
 
-- **Metrics card**: battery, CPU (with temperature), memory, disk and Wi-Fi. Rows for hardware you
-  don't have are hidden.
+- **Metrics card**: battery, CPU (with temperature), memory, disk and Wi-Fi, plus an optional GPU row
+  (Intel graphics: how busy it is and the chip temperature; turn on "GPU" in the card's settings). Rows for
+  hardware you don't have are hidden.
 - **Spotify card**: cover, controls, seek bar. Click empty space on the card to open time-synced lyrics
   (from [LRCLIB](https://lrclib.net)). It works with any MPRIS player, not just Spotify.
 - **Command card**: runs any shell command on a timer and shows its output.

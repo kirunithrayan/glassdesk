@@ -2,7 +2,7 @@ import GLib from 'gi://GLib';
 import {assertEqual, assertDeepEqual} from './assert.js';
 import {
     parseStat, cpuPercent, parseMeminfo, parseNetDev, rate, formatBytes, formatRate,
-    pickBattery, pickWifi, pickTempSensor,
+    pickBattery, pickWifi, pickTempSensor, gpuBusyPercent,
 } from '../../extension/lib/metrics-parse.js';
 
 const here = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
@@ -40,5 +40,13 @@ export const tests = {
         assertEqual(pickTempSensor([{path: '/a', name: 'acpitz'}, {path: '/c', name: 'coretemp'}]), '/c'),
     'k10temp picked on AMD': () =>
         assertEqual(pickTempSensor([{path: '/a', name: 'acpitz'}, {path: '/k', name: 'k10temp'}]), '/k'),
+    'gpu busy is the share of time not idle': () =>
+        assertEqual(gpuBusyPercent({idleMs: 1000, timeMs: 0}, {idleMs: 2500, timeMs: 2000}), 25),
+    'gpu fully idle is 0': () => assertEqual(gpuBusyPercent({idleMs: 0, timeMs: 0}, {idleMs: 2000, timeMs: 2000}), 0),
+    'gpu idle beyond wall time clamps to 0': () =>
+        assertEqual(gpuBusyPercent({idleMs: 0, timeMs: 0}, {idleMs: 2100, timeMs: 2000}), 0),
+    'gpu never idle is 100': () => assertEqual(gpuBusyPercent({idleMs: 50, timeMs: 0}, {idleMs: 50, timeMs: 2000}), 100),
+    'gpu counter reset -> null': () => assertEqual(gpuBusyPercent({idleMs: 900, timeMs: 0}, {idleMs: 10, timeMs: 2000}), null),
+    'gpu no time passed -> null': () => assertEqual(gpuBusyPercent({idleMs: 0, timeMs: 5}, {idleMs: 0, timeMs: 5}), null),
     'no known sensor -> null': () => assertEqual(pickTempSensor([{path: '/x', name: 'nvme'}]), null),
 };

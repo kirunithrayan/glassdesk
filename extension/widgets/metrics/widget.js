@@ -5,8 +5,10 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {Widget} from '../../lib/widget.js';
-import {cpuPercent, formatBytes, formatRate, parseMeminfo, parseNetDev, parseStat, rate} from '../../lib/metrics-parse.js';
-import {findBattery, findTempSensor, findWifi, readBattery, readDisk, readProc, readTempC} from '../../lib/metrics-sources.js';
+import {cpuPercent, formatBytes, formatRate, gpuBusyPercent, parseMeminfo, parseNetDev, parseStat, rate} from '../../lib/metrics-parse.js';
+import {
+    findBattery, findGpuIdleCounter, findTempSensor, findWifi, readBattery, readCounter, readDisk, readProc, readTempC,
+} from '../../lib/metrics-sources.js';
 
 const ROOT = '/';
 // The default UI font has no arrows, and the fallback is a colour emoji; DejaVu Sans draws plain ones.
@@ -67,11 +69,13 @@ export default class MetricsWidget extends Widget {
         this._rows = {
             battery: o['show-battery'] ? new Row(box, 'BATTERY', true) : null,
             cpu: o['show-cpu'] ? new Row(box, 'CPU', true) : null,
+            gpu: o['show-gpu'] ? new Row(box, 'GPU', true) : null,
             memory: o['show-memory'] ? new Row(box, 'MEMORY', true) : null,
             disk: o['show-disk'] ? new Row(box, 'DISK', true) : null,
             network: o['show-network'] ? new Row(box, 'WI-FI', false) : null,
         };
         this._prevStat = null;
+        this._prevGpu = null;
         this._prevNet = null;
         this._sources = null;
     }
@@ -79,12 +83,13 @@ export default class MetricsWidget extends Widget {
     // Looks up which battery, sensor and interface to use, once.
     async _findSources() {
         const iface = this.options.interface;
-        const [battery, sensor, wifi] = await Promise.all([
+        const [battery, sensor, gpu, wifi] = await Promise.all([
             this._rows.battery ? findBattery(ROOT) : null,
-            this._rows.cpu ? findTempSensor(ROOT) : null,
+            this._rows.cpu || this._rows.gpu ? findTempSensor(ROOT) : null,
+            this._rows.gpu ? findGpuIdleCounter(ROOT) : null,
             this._rows.network && iface === 'auto' ? findWifi(ROOT) : iface,
         ]);
-        return {battery, sensor, wifi: this._rows.network ? wifi : null};
+        return {battery, sensor, gpu, wifi: this._rows.network ? wifi : null};
     }
 
     async update() {
@@ -93,10 +98,11 @@ export default class MetricsWidget extends Widget {
             return;
         const s = this._sources;
         const r = this._rows;
-        const [bat, stat, temp, mem, disk, net] = await Promise.all([
+        const [bat, stat, temp, gpuIdle, mem, disk, net] = await Promise.all([
             r.battery && s.battery ? readBattery(ROOT, s.battery) : null,
             r.cpu ? readProc(ROOT, 'stat') : null,
-            r.cpu && s.sensor ? readTempC(s.sensor) : null,
+            (r.cpu || r.gpu) && s.sensor ? readTempC(s.sensor) : null,
+            r.gpu && s.gpu ? readCounter(s.gpu) : null,
             r.memory ? readProc(ROOT, 'meminfo') : null,
             r.disk ? readDisk(this.options['disk-path']) : null,
             r.network && s.wifi ? readProc(ROOT, 'net/dev') : null,
@@ -116,6 +122,18 @@ export default class MetricsWidget extends Widget {
                 r.cpu.set(null);
             }
             this._prevStat = cur;
+        }
+
+        if (r.gpu) {
+            // Integrated GPUs have no sensor of their own; the temperature is the shared chip's.
+            const cur = gpuIdle !== null ? {idleMs: gpuIdle, timeMs: GLib.get_monotonic_time() / 1000} : null;
+            if (cur) {
+                const pct = (this._prevGpu ? gpuBusyPercent(this._prevGpu, cur) : null) ?? 0;
+                r.gpu.set(`${pct}%`, temp !== null ? `${temp}°C chip` : '', pct / 100);
+            } else {
+                r.gpu.set(null);
+            }
+            this._prevGpu = cur;
         }
 
         if (r.memory) {

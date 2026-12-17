@@ -2,6 +2,7 @@ import GLib from 'gi://GLib';
 import {assertEqual, assertDeepEqual, assertTrue} from './assert.js';
 import {
     findBattery, readBattery, findTempSensor, readTempC, findWifi, readProc, readDisk,
+    findGpuIdleCounter, readCounter,
 } from '../../extension/lib/metrics-sources.js';
 
 const here = GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]);
@@ -19,6 +20,15 @@ export const tests = {
     'no known sensor is null': async () => assertEqual(await findTempSensor(empty), null),
     'reads temperature in °C': async () => assertEqual(await readTempC(`${root}/sys/class/hwmon/hwmon3`), 53),
     'missing temperature is null': async () => assertEqual(await readTempC(`${root}/sys/class/hwmon/hwmon5`), null),
+    'finds the GPU idle counter, skipping cards without one': async () =>
+        assertEqual(await findGpuIdleCounter(root), `${root}/sys/class/drm/card1/gt/gt0/rc6_residency_ms`),
+    'finds the older GPU idle counter location': async () =>
+        assertEqual(await findGpuIdleCounter(`${here}/fixtures/gpu-legacy`),
+            `${here}/fixtures/gpu-legacy/sys/class/drm/card0/power/rc6_residency_ms`),
+    'no supported GPU is null': async () => assertEqual(await findGpuIdleCounter(empty), null),
+    'reads a counter': async () =>
+        assertEqual(await readCounter(`${root}/sys/class/drm/card1/gt/gt0/rc6_residency_ms`), 123456),
+    'missing counter is null': async () => assertEqual(await readCounter(`${root}/sys/class/drm/card0/dev2`), null),
     'finds the wireless interface': async () => assertEqual(await findWifi(root), 'wlan0'),
     'no wifi is null': async () => assertEqual(await findWifi(empty), null),
     'reads proc files under the root': async () => assertTrue((await readProc(root, 'meminfo')).startsWith('MemTotal')),
